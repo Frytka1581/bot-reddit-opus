@@ -1,0 +1,13 @@
+# Lekkie zależności pod Raspberry Pi 3B+ (ARM, 1 GB RAM)
+# ZERO PyTorch, Whisper, MoviePy, NumPy czy Coqui TTS!
+PyYAML>=6.0.1
+python-dotenv>=1.0.1
+requests>=2.31.0
+Pillow>=10.2.0
+google-genai>=1.0.0
+edge-tts>=6.1.12
+google-api-python-client>=2.140.0
+google-auth>=2.30.0
+google-auth-oauthlib>=1.2.0
+google-auth-httplib2>=0.2.0
+zernio-sdk>=1.4.0

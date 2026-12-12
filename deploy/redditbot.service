@@ -1,0 +1,20 @@
+[Unit]
+Description=Reddit/AI Monetized Short Video Bot (One-shot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__USER__
+WorkingDirectory=__APP_DIR__
+Environment=PYTHONUNBUFFERED=1
+ExecStart=__APP_DIR__/.venv-rpi/bin/python __APP_DIR__/run_bot.py run
+# Limity bezpieczeństwa dla Raspberry Pi 3B+ (1 GB RAM)
+MemoryHigh=520M
+MemoryMax=680M
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=1200
+
+[Install]
+WantedBy=multi-user.target

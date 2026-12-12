@@ -1,0 +1,14 @@
+[Unit]
+Description=Harmonogram publikacji 3x dziennie w godzinach szczytu USA/UE
+
+[Timer]
+# 15:00, 19:30 i 23:00 czasu lokalnego (szczyt oglądalności UE + USA)
+OnCalendar=*-*-* 15:00:00
+OnCalendar=*-*-* 19:30:00
+OnCalendar=*-*-* 23:00:00
+# Losowe opóźnienie 0-15 min dla naturalnego wyglądu publikacji
+RandomizedDelaySec=900
+Persistent=true
+
+[Install]
+WantedBy=timers.target

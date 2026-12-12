@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RedditBot Studio — Panel Raspberry Pi</title>
+  <style>
+    :root {
+      --bg: #0d1117;
+      --surface: #161b22;
+      --surface-2: #1f2630;
+      --border: #30363d;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #f59e0b;
+      --accent-hover: #fbbf24;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.45;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(13, 17, 23, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    .brand-dot.busy {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+      animation: pulse 1s infinite alternate;
+    }
+    @keyframes pulse { from { opacity: .5; } to { opacity: 1; } }
+    nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 7px 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .tab-btn:hover { color: var(--text); background: var(--surface); }
+    .tab-btn.active {
+      color: #111;
+      background: var(--accent);
+    }
+    main {
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2, .card h3 {
+      margin: 0 0 12px 0;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .stat-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: .04em; }
+    .stat-val { font-size: 1.45rem; font-weight: 700; margin-top: 4px; }
+    .stat-sub { color: var(--muted); font-size: 0.82rem; margin-top: 3px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .col { flex: 1; min-width: 180px; }
+    label { display: block; font-size: 0.83rem; color: var(--muted); margin-bottom: 4px; }
+    input[type="text"], input[type="number"], input[type="password"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-family: inherit;
+    }
+    textarea { min-height: 95px; resize: vertical; }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .btn {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.88rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover { border-color: var(--muted); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #111; border-color: var(--accent); }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-green { background: #166534; border-color: #22c55e; color: #fff; }
+    .btn-red { background: #7f1d1d; border-color: #ef4444; color: #fff; }
+    .btn-blue { background: #1e3a8a; border-color: #3b82f6; color: #fff; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .badge.ok { background: rgba(34,197,94,.14); border-color: rgba(34,197,94,.5); color: #4ade80; }
+    .badge.warn { background: rgba(245,158,11,.15); border-color: rgba(245,158,11,.5); color: #fbbf24; }
+    .badge.err { background: rgba(239,68,68,.15); border-color: rgba(239,68,68,.5); color: #f87171; }
+    .console {
+      background: #080b10;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.8rem;
+      max-height: 360px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+      color: #c9d1d9;
+    }
+    .slot-item {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: 10px;
+      margin-bottom: 8px;
+    }
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(48,54,61,.45);
+      gap: 12px;
+    }
+    .switch-row:last-child { border-bottom: none; }
+    input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
+    .video-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 12px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      margin-bottom: 10px;
+    }
+    .toast {
+      position: fixed;
+      right: 18px;
+      bottom: 18px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+      color: var(--text);
+      padding: 10px 16px;
+      border-radius: 10px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      display: none;
+      z-index: 50;
+      max-width: 360px;
+      font-size: 0.9rem;
+    }
+    video {
+      width: 100%;
+      max-height: 460px;
+      background: #000;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+    }
+    .field-group { margin-bottom: 12px; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="statusDot" class="brand-dot"></span>
+      <span>RedditBot Studio</span>
+      <span id="headerBadge" class="badge">Łączenie...</span>
+    </div>
+    <nav>
+      <button class="tab-btn active" data-tab="overview">Przegląd &amp; Sterowanie</button>
+      <button class="tab-btn" data-tab="schedule">Harmonogram</button>
+      <button class="tab-btn" data-tab="settings">Ustawienia</button>
+      <button class="tab-btn" data-tab="keys">Klucze API</button>
+      <button class="tab-btn" data-tab="videos">Wideo &amp; Kolejka</button>
+      <button class="tab-btn" data-tab="logs">Logi</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ZAKŁADKA 1: PRZEGLĄD & STEROWANIE -->
+    <section id="tab-overview" class="tab-panel active">
+      <div class="grid">
+        <div class="card">
+          <div class="stat-label">Pamięć RAM / Swap</div>
+          <div id="statRam" class="stat-val">—</div>
+          <div id="statSwap" class="stat-sub">—</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Dysk &amp; CPU RPi</div>
+          <div id="statDisk" class="stat-val">—</div>
+          <div id="statTemp" class="stat-sub">—</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Statystyki Wideo</div>
+          <div id="statVideos" class="stat-val">—</div>
+          <div id="statQueue" class="stat-sub">—</div>
+        </div>
+        <div class="card">
+          <div class="stat-label">Harmonogram Cron</div>
+          <div id="statSched" class="stat-val">—</div>
+          <div id="statSchedSub" class="stat-sub">—</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Sterowanie ręczne</h2>
+          <div class="row field-group">
+            <div class="col">
+              <label>Nisza (opcjonalnie)</label>
+              <select id="actionNiche">
+                <option value="">Losowa (wg wag z configu)</option>
+                <option value="drama_aita">drama_aita (AITA / Relacje)</option>
+                <option value="revenge">revenge (Zemsta / Karma)</option>
+                <option value="finance_career">finance_career (Praca / Finanse - wysokie RPM)</option>
+                <option value="mystery_safe">mystery_safe (Tajemnice PG-13)</option>
+              </select>
+            </div>
+            <div style="padding-top:20px;">
+              <label class="row" style="cursor:pointer; color:var(--text);">
+                <input type="checkbox" id="actionSeries" /> Wymuś serię Part 1 + Part 2
+              </label>
+            </div>
+          </div>
+          <div class="row">
+            <button id="btnGenerate" class="btn btn-primary" onclick="triggerAction('generate')">Generuj wideo (bez publikacji)</button>
+            <button id="btnRun" class="btn btn-green" onclick="triggerAction('run')">Pełny cykl + Publikuj</button>
+            <button id="btnRetry" class="btn btn-blue" onclick="triggerAction('retry')">Ponów nieudane</button>
+            <button id="btnCleanup" class="btn" onclick="triggerAction('cleanup')">Posprzątaj pliki</button>
+            <button id="btnStop" class="btn btn-red" onclick="stopTask()" disabled>Zatrzymaj</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Połączone platformy <button class="btn" style="padding:4px 10px;font-size:.78rem;" onclick="refreshStatus(true)">Odśwież</button></h2>
+          <div id="platformsBox" class="muted">Ładowanie...</div>
+          <div id="backgroundsBox" class="muted" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Konsola bieżącego zadania</span>
+          <span id="taskStateBadge" class="badge">Bezczynny</span>
+        </h2>
+        <div id="taskConsole" class="console">Brak aktywnego zadania w tej sesji.</div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 2: HARMONOGRAM -->
+    <section id="tab-schedule" class="tab-panel">
+      <div class="card">
+        <h2>Harmonogram automatycznej publikacji (crontab)</h2>
+        <p class="muted">Edycja dotyczy wyłącznie wpisów <code>bot-reddit</code>. Istniejący wpis systemu <code>trener</code> pozostaje nienaruszony.</p>
+        <div class="switch-row">
+          <div>
+            <strong>Automatyczny harmonogram włączony</strong>
+            <div class="muted">Wyłączenie zawiesza sloty bez ich usuwania.</div>
+          </div>
+          <input type="checkbox" id="schedEnabled" />
+        </div>
+        <div class="switch-row">
+          <div>
+            <strong>Losowy jitter (0–12 minut opóźnienia)</strong>
+            <div class="muted">Publikacje nie trafiają idealnie o równej minucie, co wygląda naturalniej dla algorytmów.</div>
+          </div>
+          <input type="checkbox" id="schedJitter" />
+        </div>
+        <hr style="border:none;border-top:1px solid var(--border);margin:14px 0;">
+        <h3>Godziny uruchomień</h3>
+        <div id="slotsContainer"></div>
+        <div class="row" style="margin-top:12px;">
+          <button class="btn" onclick="addSlot()">+ Dodaj godzinę</button>
+          <button class="btn btn-primary" onclick="saveSchedule()">Zapisz harmonogram w crontab</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 3: USTAWIENIA -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <h2>
+          <span>Szybkie profile jakości wideo</span>
+          <div class="row">
+            <button class="btn" onclick="applyRpiPreset()">Preset Raspberry Pi 3B+ (720p ultrafast)</button>
+            <button class="btn" onclick="applyHdPreset()">Preset Full HD (1080p veryfast)</button>
+          </div>
+        </h2>
+        <p class="muted">Po zmianie kliknij <b>Zapisz ustawienia (config.yaml)</b> na dole strony.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3>Monetyzacja (TikTok CRP &amp; Retencja)</h3>
+          <div class="row field-group">
+            <div class="col"><label>Min. długość (sek. &gt;60 dla CRP)</label><input type="number" step="0.5" id="cfg_dur_min" /></div>
+            <div class="col"><label>Max. długość (sek.)</label><input type="number" step="0.5" id="cfg_dur_max" /></div>
+          </div>
+          <div class="row field-group">
+            <div class="col"><label>Szansa na serię Part 1+2 (0.0 - 1.0)</label><input type="number" step="0.05" min="0" max="1" id="cfg_series_prob" /></div>
+            <div class="col" style="padding-top:22px;"><label><input type="checkbox" id="cfg_series_en" /> Włącz serie Part 1/2</label></div>
+          </div>
+          <div class="field-group"><label>Tekst końcowego banera CTA</label><input type="text" id="cfg_cta_text" /></div>
+          <div class="field-group"><label>Sufiks przypiętego komentarza (np. link w bio)</label><input type="text" id="cfg_pinned_suffix" /></div>
+        </div>
+
+        <div class="card">
+          <h3>Treść, AI &amp; Lektor</h3>
+          <div class="row field-group">
+            <div class="col">
+              <label>Tryb źródeł</label>
+              <select id="cfg_content_mode">
+                <option value="hybrid">hybrid (Reddit + fallback AI)</option>
+                <option value="ai">ai (tylko Gemini)</option>
+                <option value="reddit">reddit</option>
+              </select>
+            </div>
+            <div class="col"><label>Model Gemini</label><input type="text" id="cfg_gemini_model" /></div>
+          </div>
+          <div class="row field-group">
+            <div class="col"><label>Min. słów historii</label><input type="number" id="cfg_min_words" /></div>
+            <div class="col"><label>Max. słów historii</label><input type="number" id="cfg_max_words" /></div>
+          </div>
+          <div class="row field-group">
+            <div class="col">
+              <label>Silnik TTS</label>
+              <select id="cfg_tts_provider">
+                <option value="edge">edge (darmowy Neural TTS)</option>
+                <option value="elevenlabs">elevenlabs</option>
+                <option value="openai">openai</option>
+              </select>
+            </div>
+            <div class="col"><label>Tempo mowy (np. +10%)</label><input type="text" id="cfg_tts_rate" /></div>
+            <div class="col"><label>Głośność muzyki (0.0-0.5)</label><input type="number" step="0.01" id="cfg_music_vol" /></div>
+          </div>
+          <div class="row">
+            <label><input type="checkbox" id="cfg_hook_sfx" /> Dźwięk hooka</label>
+            <label><input type="checkbox" id="cfg_loudnorm" /> Normalizacja -14 LUFS</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Wideo &amp; Napisy</h3>
+          <div class="row field-group">
+            <div class="col"><label>Szerokość (px)</label><input type="number" id="cfg_vid_w" /></div>
+            <div class="col"><label>Wysokość (px)</label><input type="number" id="cfg_vid_h" /></div>
+            <div class="col"><label>FPS</label><input type="number" id="cfg_vid_fps" /></div>
+          </div>
+          <div class="row field-group">
+            <div class="col">
+              <label>Preset x264</label>
+              <select id="cfg_vid_preset">
+                <option value="ultrafast">ultrafast (RPi 3B+)</option>
+                <option value="veryfast">veryfast</option>
+                <option value="fast">fast</option>
+              </select>
+            </div>
+            <div class="col"><label>CRF (jakość 18-28)</label><input type="number" id="cfg_vid_crf" /></div>
+            <div class="col"><label>Wątki FFmpeg</label><input type="number" id="cfg_vid_threads" /></div>
+          </div>
+          <div class="row field-group">
+            <div class="col">
+              <label>Styl karty Reddit</label>
+              <select id="cfg_card_style">
+                <option value="modern">modern (czysta generowana)</option>
+                <option value="template">template (reddit_temp.png)</option>
+              </select>
+            </div>
+            <div class="col">
+              <label>Silnik napisów</label>
+              <select id="cfg_sub_engine">
+                <option value="auto">auto (libass / png)</option>
+                <option value="ass">ass</option>
+                <option value="png_concat">png_concat</option>
+              </select>
+            </div>
+          </div>
+          <div class="row field-group">
+            <div class="col"><label>Min. szybkość tła (np. 1.5x)</label><input type="number" step="0.1" min="1.0" max="3.0" id="cfg_bg_speed_min" /></div>
+            <div class="col"><label>Max. szybkość tła (np. 2.0x)</label><input type="number" step="0.1" min="1.0" max="3.0" id="cfg_bg_speed_max" /></div>
+            <div class="col"><label>Liczba cięć scen</label><input type="number" min="1" max="8" id="cfg_bg_cuts" /></div>
+          </div>
+          <div class="row">
+            <label><input type="checkbox" id="cfg_hide_sub_card" /> Ukryj napisy podczas karty Reddit</label>
+            <label><input type="checkbox" id="cfg_pbar" /> Pasek postępu</label>
+            <label><input type="checkbox" id="cfg_hflip" /> Losowy hflip</label>
+            <label><input type="checkbox" id="cfg_color_var" /> Wariacje kolorów</label>
+            <label><input type="checkbox" id="cfg_vignette" /> Winieta</label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>Nisze &amp; Wagi oraz Opcje Publikacji</h3>
+          <div id="nichesEditor" class="field-group"></div>
+          <hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">
+          <div class="row field-group">
+            <div class="col">
+              <label>YouTube prywatność</label>
+              <select id="cfg_yt_privacy">
+                <option value="public">public</option>
+                <option value="unlisted">unlisted</option>
+                <option value="private">private</option>
+              </select>
+            </div>
+            <div class="col" style="padding-top:22px;">
+              <label><input type="checkbox" id="cfg_yt_comment" /> Pierwszy komentarz YT</label>
+            </div>
+          </div>
+          <div class="row">
+            <label><input type="checkbox" id="cfg_zn_ig_feed" /> IG: udostępnij w Feed</label>
+            <label><input type="checkbox" id="cfg_zn_ig_comment" /> IG: pierwszy komentarz</label>
+            <label><input type="checkbox" id="cfg_tg_video" /> Telegram: wysyłaj MP4</label>
+          </div>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" onclick="saveConfig()">Zapisz ustawienia (config.yaml)</button>
+    </section>
+
+    <!-- ZAKŁADKA 4: KLUCZE API -->
+    <section id="tab-keys" class="tab-panel">
+      <div class="card">
+        <h2>Klucze API i włączanie platform (<span id="keysFileName">klucze.env</span>)</h2>
+        <p class="muted">Zapisane sekrety są maskowane. Pozostawienie pustego pola sekretu <b>nie kasuje</b> obecnego klucza.</p>
+
+        <div class="grid-2">
+          <div class="card" style="background:var(--surface-2);">
+            <h3>Włączone kanały &amp; tryby</h3>
+            <div class="switch-row"><span>ZERNIO (TikTok / Instagram)</span><input type="checkbox" id="key_ZERNIO_ENABLED" /></div>
+            <div class="switch-row"><span>YOUTUBE SHORTS (bezpośrednie API)</span><input type="checkbox" id="key_YOUTUBE_ENABLED" /></div>
+            <div class="switch-row"><span>TELEGRAM (raporty i alerty)</span><input type="checkbox" id="key_TELEGRAM_ENABLED" /></div>
+            <div class="switch-row"><span>INSTAGRAM bezpośredni (Meta API)</span><input type="checkbox" id="key_INSTAGRAM_ENABLED" /></div>
+            <div class="switch-row"><span>TIKTOK bezpośredni API v2</span><input type="checkbox" id="key_TIKTOK_ENABLED" /></div>
+            <div class="switch-row"><span>WEBHOOK BRIDGE (n8n/Make/Postiz)</span><input type="checkbox" id="key_WEBHOOK_ENABLED" /></div>
+            <hr style="border:none;border-top:1px solid var(--border);margin:10px 0;">
+            <div class="field-group"><label>Zernio platformy (po przecinku)</label><input type="text" id="key_ZERNIO_TARGET_PLATFORMS" placeholder="instagram,tiktok" /></div>
+            <div class="row">
+              <label><input type="checkbox" id="key_ZERNIO_PUBLISH_NOW" /> Zernio: publikuj od razu</label>
+              <label><input type="checkbox" id="key_ZERNIO_TIKTOK_DRAFT" /> Zernio: TikTok jako szkic</label>
+            </div>
+          </div>
+
+          <div class="card" style="background:var(--surface-2);">
+            <h3>Klucze dostępowe</h3>
+            <div id="secretsEditor"></div>
+            <div class="field-group"><label>TELEGRAM_CHAT_ID</label><input type="text" id="key_TELEGRAM_CHAT_ID" /></div>
+            <div class="field-group"><label>PUBLISH_WEBHOOK_URL</label><input type="text" id="key_PUBLISH_WEBHOOK_URL" /></div>
+          </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="saveKeys()">Zapisz zmiany w klucze.env</button>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 5: WIDEO & KOLEJKA -->
+    <section id="tab-videos" class="tab-panel">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Podgląd wideo <span id="previewTitle" class="muted"></span></h2>
+          <video id="videoPlayer" controls playsinline></video>
+        </div>
+
+        <div class="card">
+          <h2>Dodaj własną historię do kolejki (np. Part 2)</h2>
+          <div class="field-group"><label>Tytuł</label><input type="text" id="qTitle" placeholder="np. My neighbor finally got caught" /></div>
+          <div class="row field-group">
+            <div class="col"><label>Subreddit</label><input type="text" id="qSubreddit" value="ProRevenge" /></div>
+            <div class="col">
+              <label>Głos</label>
+              <select id="qGender"><option value="female">Kobieta</option><option value="male">Mężczyzna</option></select>
+            </div>
+            <div class="col"><label>Part #</label><input type="number" id="qPart" value="1" min="1" /></div>
+          </div>
+          <div class="field-group"><label>Treść do przeczytania (ok. 190-220 słów dla &gt;60s)</label><textarea id="qScript" placeholder="Wpisz tekst po angielsku..."></textarea></div>
+          <button class="btn btn-primary" onclick="queueCustomStory()">Dodaj do kolejki</button>
+          <h3 style="margin-top:18px;">Oczekujące w kolejce (<span id="qCount">0</span>)</h3>
+          <div id="queuedList" class="muted">Brak.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Wygenerowane filmy <button class="btn" style="padding:4px 10px;font-size:.78rem;" onclick="loadVideos()">Odśwież</button></h2>
+        <div id="videosList" class="muted">Ładowanie...</div>
+      </div>
+    </section>
+
+    <!-- ZAKŁADKA 6: LOGI -->
+    <section id="tab-logs" class="tab-panel">
+      <div class="card">
+        <h2>
+          <span>Logi systemowe</span>
+          <div class="row">
+            <select id="logSource" style="width:auto;" onchange="loadLogs()">
+              <option value="task">Bieżące zadanie (dashboard_task.log)</option>
+              <option value="bot">Główny log (bot.log)</option>
+              <option value="cron">Harmonogram (cron.log)</option>
+              <option value="dashboard">Serwer WWW (dashboard.log)</option>
+            </select>
+            <button class="btn" onclick="loadLogs()">Odśwież</button>
+          </div>
+        </h2>
+        <div id="logsConsole" class="console" style="max-height:540px;">Ładowanie...</div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let currentConfig = null;
+    let currentSchedule = { enabled: true, jitter: true, slots: [] };
+    let currentKeys = null;
+
+    const SECRET_FIELDS = [
+      ["GEMINI_API_KEY", "Gemini API Key (AIza...)"],
+      ["ZERNIO_API_KEY", "Zernio API Key (sk_...)"],
+      ["TELEGRAM_BOT_TOKEN", "Telegram Bot Token"],
+      ["PUBLISH_WEBHOOK_TOKEN", "Webhook Bearer Token"],
+      ["ELEVENLABS_API_KEY", "ElevenLabs API Key (opcjonalny)"],
+      ["OPENAI_API_KEY", "OpenAI API Key (opcjonalny)"]
+    ];
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.borderColor = isError ? "var(--red)" : "var(--accent)";
+      el.style.display = "block";
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => { el.style.display = "none"; }, 3600);
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts
+      });
+      const data = await res.json();
+      if (!res.ok || data.ok === false) {
+        throw new Error(data.error || `HTTP ${res.status}`);
+      }
+      return data;
+    }
+
+    // Nawigacja po zakładkach
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        document.getElementById("tab-" + tab).classList.add("active");
+        if (tab === "schedule") loadSchedule();
+        if (tab === "settings") loadConfig();
+        if (tab === "keys") loadKeys();
+        if (tab === "videos") loadVideos();
+        if (tab === "logs") loadLogs();
+      });
+    });
+
+    async function refreshStatus(force = false) {
+      try {
+        const data = await api("/api/status" + (force ? "?refresh=1" : ""));
+        const h = data.health;
+        document.getElementById("statRam").textContent = h.free_ram_mb != null ? `${h.free_ram_mb} MB wolne` : "macOS / Host";
+        document.getElementById("statSwap").textContent = h.swap_total_mb != null ? `Swap wolny: ${h.swap_free_mb} / ${h.swap_total_mb} MB` : "Pamięć OK";
+        document.getElementById("statDisk").textContent = `${(h.free_disk_mb / 1024).toFixed(1)} GB wolne`;
+        document.getElementById("statTemp").textContent = h.cpu_temp_c != null ? `Temperatura CPU: ${h.cpu_temp_c} °C` : "Dysk OK";
+
+        document.getElementById("statVideos").textContent = `${data.stats.videos_total} filmów`;
+        document.getElementById("statQueue").textContent = `Śr. długość: ${data.stats.avg_duration_sec}s | Kolejka: ${data.stats.stories_queued}`;
+
+        const sc = data.schedule;
+        document.getElementById("statSched").textContent = sc.enabled ? `${sc.slots.length} slotów / dzień` : "Wstrzymany";
+        document.getElementById("statSchedSub").textContent = sc.slots.map(s => `${String(s.hour).padStart(2,"0")}:${String(s.minute).padStart(2,"0")}`).join(", ") || "Brak godzin";
+
+        // Platformy
+        const parts = [];
+        parts.push(`<span class="badge ${data.gemini_configured ? 'ok' : 'err'}">Gemini: ${data.gemini_configured ? 'OK' : 'BRAK'}</span>`);
+        if (data.youtube_auth_valid !== null) {
+          parts.push(`<span class="badge ${data.youtube_auth_valid ? 'ok' : 'warn'}">YouTube: ${data.youtube_auth_valid ? 'Autoryzowany' : 'Wymaga auth'}</span>`);
+        }
+        if (data.zernio && data.zernio.enabled) {
+          if (data.zernio.error) {
+            parts.push(`<span class="badge err">Zernio: ${data.zernio.error}</span>`);
+          } else {
+            const accs = (data.zernio.accounts || []).map(a => `${a.platform}:@${a.username}`).join(", ");
+            parts.push(`<span class="badge ok">Zernio: ${accs || 'brak kont'}</span>`);
+          }
+        }
+        data.enabled_platforms.forEach(p => {
+          if (!["youtube","zernio"].includes(p)) parts.push(`<span class="badge ok">${p}</span>`);
+        });
+        document.getElementById("platformsBox").innerHTML = parts.join(" ");
+
+        const bgs = (data.backgrounds || []).map(b => `${b.name} (${b.duration_min} min)`).join(", ");
+        document.getElementById("backgroundsBox").textContent = "Tła wideo: " + (bgs || "BRAK!");
+
+        // Zadanie w tle
+        const t = data.task;
+        const dot = document.getElementById("statusDot");
+        const hb = document.getElementById("headerBadge");
+        const tb = document.getElementById("taskStateBadge");
+        if (t.running) {
+          dot.classList.add("busy");
+          hb.textContent = `Pracuje: ${t.action}`;
+          hb.className = "badge warn";
+          tb.textContent = `W trakcie: ${t.action} (PID ${t.pid})`;
+          tb.className = "badge warn";
+        } else {
+          dot.classList.remove("busy");
+          hb.textContent = "Online";
+          hb.className = "badge ok";
+          if (t.exit_code !== null && t.exit_code !== undefined) {
+            tb.textContent = `Zakończono (${t.action}, kod=${t.exit_code})`;
+            tb.className = t.exit_code === 0 ? "badge ok" : "badge err";
+          } else {
+            tb.textContent = "Bezczynny";
+            tb.className = "badge";
+          }
+        }
+        ["btnGenerate", "btnRun", "btnRetry", "btnCleanup"].forEach(id => {
+          document.getElementById(id).disabled = t.running;
+        });
+        document.getElementById("btnStop").disabled = !t.running;
+
+        if (t.lines && t.lines.length) {
+          const con = document.getElementById("taskConsole");
+          const atBottom = con.scrollTop + con.clientHeight >= con.scrollHeight - 25;
+          con.textContent = t.lines.join("\n");
+          if (atBottom) con.scrollTop = con.scrollHeight;
+        }
+      } catch (e) {
+        document.getElementById("headerBadge").textContent = "Offline";
+        document.getElementById("headerBadge").className = "badge err";
+      }
+    }
+
+    async function triggerAction(action, extra = {}) {
+      if (action === "run" && !confirm("Uruchomić pełny cykl wraz z publikacją na włączone platformy?")) return;
+      const payload = {
+        niche: document.getElementById("actionNiche").value || null,
+        series: document.getElementById("actionSeries").checked,
+        ...extra
+      };
+      try {
+        await api(`/api/actions/${action}`, { method: "POST", body: JSON.stringify(payload) });
+        showToast(`Uruchomiono zadanie: ${action}`);
+        refreshStatus();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function stopTask() {
+      try {
+        await api("/api/actions/stop", { method: "POST", body: "{}" });
+        showToast("Wysłano sygnał zatrzymania.");
+        refreshStatus();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    // --- HARMONOGRAM ---
+    function renderSlots() {
+      const box = document.getElementById("slotsContainer");
+      if (!currentSchedule.slots.length) {
+        box.innerHTML = `<div class="muted">Brak ustawionych godzin. Kliknij "+ Dodaj godzinę".</div>`;
+        return;
+      }
+      box.innerHTML = currentSchedule.slots.map((s, idx) => `
+        <div class="slot-item">
+          <div>
+            <label>Godzina (0-23)</label>
+            <input type="number" min="0" max="23" value="${s.hour}" style="width:90px" onchange="currentSchedule.slots[${idx}].hour=Number(this.value)" />
+          </div>
+          <div>
+            <label>Minuta (0-59)</label>
+            <input type="number" min="0" max="59" value="${s.minute}" style="width:90px" onchange="currentSchedule.slots[${idx}].minute=Number(this.value)" />
+          </div>
+          <div class="col">
+            <label>Dni tygodnia (* = codziennie, lub np. 1,3,5)</label>
+            <input type="text" value="${s.days || '*'}" onchange="currentSchedule.slots[${idx}].days=this.value" />
+          </div>
+          <div style="padding-top:18px;">
+            <button class="btn btn-red" onclick="removeSlot(${idx})">Usuń</button>
+          </div>
+        </div>
+      `).join("");
+    }
+    function addSlot() {
+      currentSchedule.slots.push({ hour: 18, minute: 0, days: "*" });
+      renderSlots();
+    }
+    function removeSlot(idx) {
+      currentSchedule.slots.splice(idx, 1);
+      renderSlots();
+    }
+    async function loadSchedule() {
+      try {
+        const d = await api("/api/schedule");
+        currentSchedule = { enabled: d.enabled, jitter: d.jitter, slots: d.slots || [] };
+        document.getElementById("schedEnabled").checked = !!d.enabled;
+        document.getElementById("schedJitter").checked = !!d.jitter;
+        renderSlots();
+      } catch (e) { showToast(e.message, true); }
+    }
+    async function saveSchedule() {
+      try {
+        const payload = {
+          enabled: document.getElementById("schedEnabled").checked,
+          jitter: document.getElementById("schedJitter").checked,
+          slots: currentSchedule.slots
+        };
+        const d = await api("/api/schedule", { method: "POST", body: JSON.stringify(payload) });
+        currentSchedule = { enabled: d.enabled, jitter: d.jitter, slots: d.slots };
+        renderSlots();
+        refreshStatus();
+        showToast("Zapisano harmonogram w crontab!");
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    // --- USTAWIENIA ---
+    async function loadConfig() {
+      try {
+        const d = await api("/api/config");
+        currentConfig = d.config;
+        const m = currentConfig.monetization || {};
+        const c = currentConfig.content || {};
+        const a = currentConfig.audio || {};
+        const v = currentConfig.video || {};
+        const pl = currentConfig.platforms || {};
+        const yt = pl.youtube || {};
+        const zn = pl.zernio || {};
+        const tg = pl.telegram || {};
+
+        document.getElementById("cfg_dur_min").value = m.target_duration_min ?? 62;
+        document.getElementById("cfg_dur_max").value = m.target_duration_max ?? 78;
+        document.getElementById("cfg_series_prob").value = m.series_probability ?? 0.25;
+        document.getElementById("cfg_series_en").checked = !!m.enable_series_part2;
+        document.getElementById("cfg_cta_text").value = m.cta_overlay_text || "";
+        document.getElementById("cfg_pinned_suffix").value = m.pinned_comment_cta_suffix || "";
+
+        document.getElementById("cfg_content_mode").value = c.mode || "hybrid";
+        document.getElementById("cfg_gemini_model").value = c.gemini_model || "gemini-3.5-flash";
+        document.getElementById("cfg_min_words").value = c.min_story_words ?? 190;
+        document.getElementById("cfg_max_words").value = c.max_story_words ?? 225;
+
+        document.getElementById("cfg_tts_provider").value = a.provider || "edge";
+        document.getElementById("cfg_tts_rate").value = a.rate || "+10%";
+        document.getElementById("cfg_music_vol").value = a.music_volume ?? 0.1;
+        document.getElementById("cfg_hook_sfx").checked = !!a.enable_hook_sfx;
+        document.getElementById("cfg_loudnorm").checked = !!a.loudnorm;
+
+        document.getElementById("cfg_vid_w").value = v.width ?? 720;
+        document.getElementById("cfg_vid_h").value = v.height ?? 1280;
+        document.getElementById("cfg_vid_fps").value = v.fps ?? 25;
+        document.getElementById("cfg_vid_preset").value = v.preset || "ultrafast";
+        document.getElementById("cfg_vid_crf").value = v.crf ?? 24;
+        document.getElementById("cfg_vid_threads").value = v.threads ?? 2;
+        document.getElementById("cfg_card_style").value = v.card_style || "modern";
+        document.getElementById("cfg_sub_engine").value = v.subtitle_engine || "auto";
+        document.getElementById("cfg_bg_speed_min").value = v.bg_speed_min ?? 1.5;
+        document.getElementById("cfg_bg_speed_max").value = v.bg_speed_max ?? 2.0;
+        document.getElementById("cfg_bg_cuts").value = v.bg_scene_cuts ?? 4;
+        document.getElementById("cfg_hide_sub_card").checked = v.hide_subtitles_during_card !== false;
+        document.getElementById("cfg_pbar").checked = !!v.enable_progress_bar;
+        document.getElementById("cfg_hflip").checked = !!v.allow_hflip_variation;
+        document.getElementById("cfg_color_var").checked = !!v.allow_color_variation;
+        document.getElementById("cfg_vignette").checked = !!v.vignette;
+
+        document.getElementById("cfg_yt_privacy").value = yt.privacy_status || "public";
+        document.getElementById("cfg_yt_comment").checked = !!yt.post_pinned_comment;
+        document.getElementById("cfg_zn_ig_feed").checked = zn.instagram_share_to_feed !== false;
+        document.getElementById("cfg_zn_ig_comment").checked = zn.instagram_post_first_comment !== false;
+        document.getElementById("cfg_tg_video").checked = tg.send_video_on_draft !== false;
+
+        const niches = currentConfig.niches || [];
+        document.getElementById("nichesEditor").innerHTML = niches.map((n, idx) => `
+          <div class="row" style="margin-bottom:6px;">
+            <span style="min-width:130px;font-weight:600;">${n.name}</span>
+            <input type="number" step="0.05" min="0" max="1" value="${n.weight}" style="width:90px;" onchange="currentConfig.niches[${idx}].weight=Number(this.value)" />
+            <span class="muted">${(n.subreddits || []).slice(0,3).join(", ")}</span>
+          </div>
+        `).join("");
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function applyRpiPreset() {
+      document.getElementById("cfg_vid_w").value = 720;
+      document.getElementById("cfg_vid_h").value = 1280;
+      document.getElementById("cfg_vid_fps").value = 25;
+      document.getElementById("cfg_vid_preset").value = "ultrafast";
+      document.getElementById("cfg_vid_crf").value = 24;
+      document.getElementById("cfg_vid_threads").value = 2;
+      document.getElementById("cfg_color_var").checked = false;
+      document.getElementById("cfg_vignette").checked = false;
+      showToast("Ustawiono preset RPi 3B+ (kliknij Zapisz na dole).");
+    }
+    function applyHdPreset() {
+      document.getElementById("cfg_vid_w").value = 1080;
+      document.getElementById("cfg_vid_h").value = 1920;
+      document.getElementById("cfg_vid_fps").value = 30;
+      document.getElementById("cfg_vid_preset").value = "veryfast";
+      document.getElementById("cfg_vid_crf").value = 23;
+      document.getElementById("cfg_vid_threads").value = 2;
+      document.getElementById("cfg_color_var").checked = true;
+      document.getElementById("cfg_vignette").checked = true;
+      showToast("Ustawiono preset Full HD 1080p (kliknij Zapisz na dole).");
+    }
+
+    async function saveConfig() {
+      if (!currentConfig) return;
+      currentConfig.monetization = {
+        ...currentConfig.monetization,
+        target_duration_min: Number(document.getElementById("cfg_dur_min").value),
+        target_duration_max: Number(document.getElementById("cfg_dur_max").value),
+        series_probability: Number(document.getElementById("cfg_series_prob").value),
+        enable_series_part2: document.getElementById("cfg_series_en").checked,
+        cta_overlay_text: document.getElementById("cfg_cta_text").value,
+        pinned_comment_cta_suffix: document.getElementById("cfg_pinned_suffix").value,
+      };
+      currentConfig.content = {
+        ...currentConfig.content,
+        mode: document.getElementById("cfg_content_mode").value,
+        gemini_model: document.getElementById("cfg_gemini_model").value,
+        min_story_words: Number(document.getElementById("cfg_min_words").value),
+        max_story_words: Number(document.getElementById("cfg_max_words").value),
+      };
+      currentConfig.audio = {
+        ...currentConfig.audio,
+        provider: document.getElementById("cfg_tts_provider").value,
+        rate: document.getElementById("cfg_tts_rate").value,
+        music_volume: Number(document.getElementById("cfg_music_vol").value),
+        enable_hook_sfx: document.getElementById("cfg_hook_sfx").checked,
+        loudnorm: document.getElementById("cfg_loudnorm").checked,
+      };
+      currentConfig.video = {
+        ...currentConfig.video,
+        width: Number(document.getElementById("cfg_vid_w").value),
+        height: Number(document.getElementById("cfg_vid_h").value),
+        fps: Number(document.getElementById("cfg_vid_fps").value),
+        preset: document.getElementById("cfg_vid_preset").value,
+        crf: Number(document.getElementById("cfg_vid_crf").value),
+        threads: Number(document.getElementById("cfg_vid_threads").value),
+        card_style: document.getElementById("cfg_card_style").value,
+        subtitle_engine: document.getElementById("cfg_sub_engine").value,
+        bg_speed_min: Number(document.getElementById("cfg_bg_speed_min").value),
+        bg_speed_max: Number(document.getElementById("cfg_bg_speed_max").value),
+        bg_scene_cuts: Number(document.getElementById("cfg_bg_cuts").value),
+        hide_subtitles_during_card: document.getElementById("cfg_hide_sub_card").checked,
+        enable_progress_bar: document.getElementById("cfg_pbar").checked,
+        allow_hflip_variation: document.getElementById("cfg_hflip").checked,
+        allow_color_variation: document.getElementById("cfg_color_var").checked,
+        vignette: document.getElementById("cfg_vignette").checked,
+      };
+      currentConfig.platforms.youtube.privacy_status = document.getElementById("cfg_yt_privacy").value;
+      currentConfig.platforms.youtube.post_pinned_comment = document.getElementById("cfg_yt_comment").checked;
+      currentConfig.platforms.zernio.instagram_share_to_feed = document.getElementById("cfg_zn_ig_feed").checked;
+      currentConfig.platforms.zernio.instagram_post_first_comment = document.getElementById("cfg_zn_ig_comment").checked;
+      currentConfig.platforms.telegram.send_video_on_draft = document.getElementById("cfg_tg_video").checked;
+
+      try {
+        await api("/api/config", { method: "POST", body: JSON.stringify({ config: currentConfig }) });
+        showToast("Zapisano config.yaml!");
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    // --- KLUCZE API ---
+    async function loadKeys() {
+      try {
+        const d = await api("/api/keys");
+        currentKeys = d;
+        document.getElementById("keysFileName").textContent = d.file;
+        const v = d.values || {};
+        ["ZERNIO_ENABLED","YOUTUBE_ENABLED","TELEGRAM_ENABLED","INSTAGRAM_ENABLED","TIKTOK_ENABLED","WEBHOOK_ENABLED","ZERNIO_PUBLISH_NOW","ZERNIO_TIKTOK_DRAFT"].forEach(k => {
+          const el = document.getElementById("key_" + k);
+          if (el) el.checked = !!v[k];
+        });
+        ["ZERNIO_TARGET_PLATFORMS","TELEGRAM_CHAT_ID","PUBLISH_WEBHOOK_URL"].forEach(k => {
+          const el = document.getElementById("key_" + k);
+          if (el) el.value = v[k] || "";
+        });
+
+        const sBox = document.getElementById("secretsEditor");
+        sBox.innerHTML = SECRET_FIELDS.map(([key, label]) => {
+          const info = (d.secrets || {})[key] || {};
+          const badge = info.is_set ? `<span class="badge ok">${info.masked}</span>` : `<span class="badge warn">nie ustawiony</span>`;
+          return `
+            <div class="field-group">
+              <label>${label} ${badge}</label>
+              <input type="password" id="sec_${key}" placeholder="Wpisz nowy klucz tylko jeśli chcesz zmienić" autocomplete="new-password" />
+            </div>
+          `;
+        }).join("");
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function saveKeys() {
+      const values = {};
+      ["ZERNIO_ENABLED","YOUTUBE_ENABLED","TELEGRAM_ENABLED","INSTAGRAM_ENABLED","TIKTOK_ENABLED","WEBHOOK_ENABLED","ZERNIO_PUBLISH_NOW","ZERNIO_TIKTOK_DRAFT"].forEach(k => {
+        values[k] = document.getElementById("key_" + k).checked;
+      });
+      ["ZERNIO_TARGET_PLATFORMS","TELEGRAM_CHAT_ID","PUBLISH_WEBHOOK_URL"].forEach(k => {
+        values[k] = document.getElementById("key_" + k).value;
+      });
+      const secrets = {};
+      SECRET_FIELDS.forEach(([key]) => {
+        const val = document.getElementById("sec_" + key).value.trim();
+        if (val) secrets[key] = val;
+      });
+      try {
+        await api("/api/keys", { method: "POST", body: JSON.stringify({ values, secrets }) });
+        showToast("Zapisano klucze.env!");
+        loadKeys();
+        refreshStatus(true);
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    // --- WIDEO & KOLEJKA ---
+    function previewVideo(id, title) {
+      const vp = document.getElementById("videoPlayer");
+      vp.src = `/api/videos/${id}/stream`;
+      vp.play().catch(() => {});
+      document.getElementById("previewTitle").textContent = "— " + title;
+    }
+
+    async function loadVideos() {
+      try {
+        const d = await api("/api/videos");
+        const q = d.queued || [];
+        document.getElementById("qCount").textContent = q.length;
+        document.getElementById("queuedList").innerHTML = q.length
+          ? q.map(s => `<div style="padding:6px 0;border-bottom:1px solid var(--border);"><b>Part ${s.part_number}</b> [${s.niche}] ${s.title}</div>`).join("")
+          : "Brak oczekujących historii.";
+
+        const vids = d.videos || [];
+        const vBox = document.getElementById("videosList");
+        if (!vids.length) {
+          vBox.innerHTML = "<div class='muted'>Brak wyrenderowanych filmów.</div>";
+          return;
+        }
+        vBox.innerHTML = vids.map(v => {
+          const mb = ((v.file_size_bytes || 0) / (1024 * 1024)).toFixed(1);
+          const badges = (v.posts || []).map(p => {
+            const cls = (p.status === "published" || p.status === "draft") ? "ok" : (p.status === "failed" ? "err" : "warn");
+            return `<span class="badge ${cls}">${p.platform}: ${p.status}</span>`;
+          }).join(" ");
+          return `
+            <div class="video-row">
+              <div>
+                <div><b>#${v.id} ${v.title}</b> <span class="badge">${v.niche}</span> <span class="badge">${Number(v.duration_sec).toFixed(1)}s</span> <span class="badge">${mb} MB</span></div>
+                <div class="muted" style="margin:4px 0;">${v.file_name} | ${v.created_at.slice(0,19).replace("T"," ")}</div>
+                <div>${badges || '<span class="badge">lokalny (niepublikowany)</span>'}</div>
+              </div>
+              <div class="row">
+                ${v.exists ? `<button class="btn" onclick='previewVideo(${v.id}, ${JSON.stringify(v.title)})'>Odtwórz</button>` : '<span class="badge err">brak pliku</span>'}
+                ${v.exists ? `<a class="btn" style="text-decoration:none;" href="/api/videos/${v.id}/stream?download=1">Pobierz</a>` : ''}
+                ${v.exists ? `<button class="btn btn-green" onclick="triggerAction('publish', {video_id: ${v.id}})">Opublikuj</button>` : ''}
+              </div>
+            </div>
+          `;
+        }).join("");
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function queueCustomStory() {
+      const payload = {
+        title: document.getElementById("qTitle").value,
+        subreddit: document.getElementById("qSubreddit").value,
+        voice_gender: document.getElementById("qGender").value,
+        part_number: Number(document.getElementById("qPart").value),
+        script_text: document.getElementById("qScript").value,
+      };
+      try {
+        await api("/api/stories/queue", { method: "POST", body: JSON.stringify(payload) });
+        document.getElementById("qTitle").value = "";
+        document.getElementById("qScript").value = "";
+        showToast("Dodano historię do kolejki!");
+        loadVideos();
+        refreshStatus();
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    // --- LOGI ---
+    async function loadLogs() {
+      const src = document.getElementById("logSource").value;
+      try {
+        const d = await api(`/api/logs?source=${encodeURIComponent(src)}&lines=200`);
+        const el = document.getElementById("logsConsole");
+        el.textContent = (d.lines || []).join("\n") || "(pusto)";
+        el.scrollTop = el.scrollHeight;
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    refreshStatus();
+    setInterval(() => {
+      refreshStatus();
+      if (document.getElementById("tab-logs").classList.contains("active")) loadLogs();
+    }, 2500);
+  </script>
+</body>
+</html>

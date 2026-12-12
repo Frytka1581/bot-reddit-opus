@@ -1,0 +1,169 @@
+# Konfiguracja główna bota Reddit/AI Shorts/Reels/TikTok (RPi 3B+ Ready)
+# Sekrety (klucze API, tokeny) umieszczaj wyłącznie w pliku .env
+
+monetization:
+  # Tryb wzrostu ~50s (przed progiem 10k obs. pod CRP >60s -> maksymalne ukończenie i komentarze)
+  target_duration_min: 46.0
+  target_duration_max: 54.0
+  enable_series_part2: false
+  series_probability: 0.25
+  cta_overlay_text: "Who was wrong? Comment below!"
+  # Opcjonalny sufiks do przypiętego komentarza (np. pod link w bio / afiliację)
+  pinned_comment_cta_suffix: ""
+  midroll_widget_enabled: true
+  midroll_widget_start_sec: 15.0
+  midroll_widget_duration_sec: 3.5
+  midroll_widget_text: "Please like & follow to support me — it means a lot!"
+  description_support_text: "Please like & subscribe to support me, it means a lot!"
+
+niches:
+  - name: drama_aita
+    weight: 0.50
+    subreddits:
+      - AmItheAsshole
+      - TrueOffMyChest
+      - relationship_advice
+      - confessions
+  - name: revenge
+    weight: 0.35
+    subreddits:
+      - pettyrevenge
+      - ProRevenge
+      - MaliciousCompliance
+      - EntitledPeople
+  - name: mystery_safe
+    weight: 0.15
+    subreddits:
+      - Glitch_in_the_Matrix
+      - LetsNotMeet
+      - creepyencounters
+
+content:
+  # Format wideo: "reddit" (historie na karcie Reddit) lub "chat" (dopaminowy iMessage czat)
+  format: "reddit"
+  chat_theme: "light"
+  # Tryby: "hybrid" (Reddit top posts przepisane przez Gemini -> fallback AI), "reddit", "ai"
+  mode: "hybrid"
+  gemini_model: "gemini-3.5-flash"
+  min_reddit_score: 150
+  reddit_timeframe: "week"
+  max_story_words: 185
+  min_story_words: 155
+
+audio:
+  # "edge" (darmowy Microsoft Neural TTS, 0 MB lokalnego RAM), "elevenlabs", "openai"
+  provider: "edge"
+  male_voices:
+    - en-US-ChristopherNeural
+    - en-US-GuyNeural
+    - en-US-RogerNeural
+    - en-GB-RyanNeural
+  female_voices:
+    - en-US-AriaNeural
+    - en-GB-SoniaNeural
+    - en-US-MichelleNeural
+  rate: "+22%"
+  chat_rate: "+32%"
+  slow_retry_rate: "+12%"
+  pitch_male: "-3Hz"
+  pitch_female: "+4Hz"
+  voice_punch: true
+  music_volume: 0.10
+  enable_hook_sfx: true
+  hook_sfx_volume: 0.35
+  loudnorm: true
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  crf: 20
+  # "veryfast" lub "ultrafast" pod RPi 3B+
+  preset: "veryfast"
+  # 2 wątki zostawiają zapas RAM/CPU na RPi 3B+ (4 rdzenie, 1 GB RAM)
+  threads: 2
+  # "auto" (używa libass jeśli dostępny w ffmpeg, inaczej szybki fallback png_concat), "ass", "png_concat"
+  subtitle_engine: "auto"
+  subtitle_max_words_per_chunk: 2
+  subtitle_max_chars_per_chunk: 16
+  background_dirs:
+    - assets/backgrounds
+  chat_background_dirs:
+    - assets/chat_backgrounds
+  music_dir: "assets/music"
+  enable_progress_bar: true
+  # "modern" (generowana ostra karta) lub "template" (używa reddit_temp.png / reddit_widget.png)
+  card_style: "modern"
+  card_template: "reddit_temp.png"
+  allow_hflip_variation: true
+  allow_color_variation: true
+  vignette: true
+  bg_speed_min: 1.5
+  bg_speed_max: 2.0
+  bg_scene_cuts: 4
+  hide_subtitles_during_card: true
+
+rpi:
+  min_free_disk_mb: 1500
+  max_cpu_temp_c: 78.0
+  use_nice: true
+  nice_level: 10
+  keep_uploaded_days: 7
+  max_output_dir_mb: 2048
+
+paths:
+  data_dir: "data"
+  output_dir: "output"
+  uploaded_dir: "uploaded"
+  temp_dir: "data/tmp"
+  logs_dir: "logs"
+  db_path: "data/bot.db"
+
+platforms:
+  youtube:
+    enabled: false
+    privacy_status: "public"
+    category_id: "24"
+    post_pinned_comment: true
+    client_secrets_file: "client_secrets.json"
+    token_file: "token.json"
+    legacy_pickle_file: "token.pickle"
+  instagram:
+    enabled: false
+    share_to_feed: true
+    post_first_comment: true
+    graph_api_version: "v21.0"
+    staging_mode: "r2"  # "r2" (Cloudflare R2 / S3) lub "tunnel" (lokalny serwer + PUBLIC_BASE_URL)
+    tunnel_staging_dir: "data/staging_public"
+    delete_staging_after_publish: true
+  tiktok:
+    enabled: false
+    # "inbox" (szkic w aplikacji TikTok bez audytu Direct Post) lub "direct" (wymaga zatwierdzonej aplikacji)
+    publish_mode: "inbox"
+    privacy_level: "PUBLIC_TO_EVERYONE"
+    disable_duet: false
+    disable_stitch: false
+    disable_comment: false
+    token_file: "data/tiktok_token.json"
+  webhook:
+    enabled: false
+    send_multipart_file: true
+  telegram:
+    enabled: false
+    send_video_on_draft: true
+    notify_on_success: true
+    notify_on_error: true
+  zernio:
+    enabled: false
+    publish_now: true
+    tiktok_draft: false
+    tiktok_privacy_level: "PUBLIC_TO_EVERYONE"
+    tiktok_allow_comment: true
+    tiktok_allow_duet: true
+    tiktok_allow_stitch: true
+    instagram_share_to_feed: true
+    instagram_post_first_comment: true
+    target_platforms:
+      - instagram
+      - tiktok
+    account_ids: []

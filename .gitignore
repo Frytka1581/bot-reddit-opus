@@ -1,0 +1,24 @@
+# Sekrety i tokeny
+klucze.env
+.env
+client_secrets.json
+token.json
+token.pickle
+data/tiktok_token.json
+
+# Środowiska Pythona
+.venv/
+.venv-rpi/
+__pycache__/
+*.py[cod]
+
+# Dane runtime, baza, logi, cache i generowane wideo
+data/
+logs/
+output/
+uploaded/
+*.tmp
+*.part
+scenariusz.txt
+final_audio.wav
+fast_audio.wav
